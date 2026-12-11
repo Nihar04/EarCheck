@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EARCHECK // Daily Studio Ear Duel</title>
+  <meta name="description" content="A daily 4-round audio engineering & music ear-training duel. New challenge every 24 hours." />
+  <meta property="og:title" content="EARCHECK — Daily Studio Ear Duel" />
+  <meta property="og:description" content="Spot crushed mixes, sweep hidden EQ cuts, lock BPM & key, and decode reversed audio. Resets every 24h." />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --chassis: #131317;
+      --panel: #1b1b21;
+      --oled: #050807;
+      --mint: #34d399;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #09090b;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.06), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px, 24px 24px;
+      color: #e4e4e7;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .rack-chassis {
+      background: linear-gradient(180deg, #18181d 0%, #111115 100%);
+      border: 1px solid #2b2b34;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .oled-screen {
+      background: radial-gradient(ellipse at center, #08120e 0%, #040706 100%);
+      border: 1px solid #1f2e28;
+      box-shadow:
+        inset 0 2px 12px rgba(0, 0, 0, 0.9),
+        0 1px 0 rgba(255, 255, 255, 0.04);
+      position: relative;
+    }
+    .oled-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.16),
+        rgba(0, 0, 0, 0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+    .hw-btn {
+      background: linear-gradient(180deg, #272730 0%, #1c1c23 100%);
+      border: 1px solid #383844;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 3px 0 #09090c;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease;
+    }
+    .hw-btn:hover:not(:disabled) {
+      border-color: #525263;
+    }
+    .hw-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 1px 0 #09090c;
+    }
+    .hw-btn-primary {
+      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+      border: 1px solid #6ee7b7;
+      color: #04120c;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 3px 0 #064e3b;
+    }
+    .hw-btn-amber {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border: 1px solid #fcd34d;
+      color: #1c1002;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 3px 0 #78350f;
+    }
+    .led-pip {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #27272f;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+    }
+    .led-pip.on-mint {
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399, inset 0 1px 1px rgba(255,255,255,0.6);
+    }
+    .led-pip.on-amber {
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b, inset 0 1px 1px rgba(255,255,255,0.6);
+    }
+    .led-pip.on-red {
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444, inset 0 1px 1px rgba(255,255,255,0.6);
+    }
+    /* Console Fader Slider */
+    input[type="range"].console-fader {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].console-fader::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 4px;
+      background: #09090c;
+      border: 1px solid #272730;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.8);
+    }
+    input[type="range"].console-fader::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 30px;
+      margin-top: -11px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #e4e4e7 0%, #a1a1aa 48%, #3f3f46 50%, #d4d4d8 100%);
+      border: 1px solid #18181b;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.7);
+    }
+    input[type="range"].console-fader::-moz-range-track {
+      height: 10px;
+      border-radius: 4px;
+      background: #09090c;
+      border: 1px solid #272730;
+    }
+    input[type="range"].console-fader::-moz-range-thumb {
+      width: 24px;
+      height: 30px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #e4e4e7 0%, #a1a1aa 48%, #3f3f46 50%, #d4d4d8 100%);
+      border: 1px solid #18181b;
+    }
+    .screw {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #52525b, #18181b);
+      border: 1px solid #09090b;
+      position: relative;
+    }
+    .screw::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 2px;
+      right: 2px;
+      height: 1px;
+      background: #09090b;
+      transform: rotate(-30deg);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-7">
+    <!-- Outer Rack Unit Chassis -->
+    <div class="rack-chassis rounded-2xl p-3 sm:p-5 relative">
+      <!-- Corner Rack Screws -->
+      <div class="hidden sm:flex justify-between items-center mb-3 opacity-60">
+        <div class="flex items-center gap-2">
+          <span class="screw"></span>
+          <span class="text-[10px] font-mono-tech tracking-[0.22em] text-zinc-500 uppercase">MK-II // MODEL EC-24H // 44.1KHZ FLOAT32 DSP</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-mono-tech tracking-[0.2em] text-zinc-500 uppercase">SERIES A</span>
+          <span class="screw"></span>
+        </div>
+      </div>
+
+      <!-- Studio Top Bar -->
+      <header class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-zinc-800/90">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-center shadow-inner">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">EARCHECK</h1>
+              <span id="modeBadge" class="text-[10px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">DAILY #011</span>
+            </div>
+            <p class="text-[11px] font-mono-tech text-zinc-400">24H GLOBAL EAR DUEL &bull; WEB AUDIO CONSOLE</p>
+          </div>
+        </div>
+
+        <!-- Mode Switcher & Utility Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-zinc-950 p-1 border border-zinc-800">
+            <button id="dailyModeBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-mono-tech font-semibold transition">DAILY 24H</button>
+            <button id="practiceModeBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-mono-tech font-semibold transition">PRACTICE</button>
+          </div>
+
+          <button id="statsBtn" type="button" class="hw-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tech text-zinc-300 flex items-center gap-1.5" title="Streak & Stats">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h4v8H3zM10 9h4v12h-4zM17 4h4v17h-4z" />
+            </svg>
+            <span id="streakPill">0d</span>
+          </button>
+
+          <button id="muteBtn" type="button" class="hw-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tech text-zinc-300 flex items-center gap-1.5" title="Toggle Audio Mute">
+            <span id="muteLed" class="led-pip on-mint"></span>
+            <span id="muteText">OUT</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Master OLED Display: Spectrum + VU + Daily Countdown -->
+      <section class="oled-screen rounded-xl p-3 sm:p-4 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 relative z-10">
+          <div class="flex items-center gap-2">
+            <span id="audioLed" class="led-pip"></span>
+            <span id="audioStatusText" class="text-[11px] font-mono-tech uppercase tracking-wider text-zinc-400">SIGNAL IDLE // PRESS PLAY ON CHANNEL</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono-tech">
+            <span id="countdownReadout" class="text-amber-400">NEXT RESET 00:00:00</span>
+            <span class="text-zinc-500">|</span>
+            <span class="text-emerald-400 font-bold">SCORE <span id="totalScoreDisplay">000</span>/100</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2 items-stretch relative z-10">
+          <!-- FFT Spectrum Display -->
+          <div class="col-span-10 h-20 sm:h-24 rounded-lg bg-black/50 border border-emerald-950/60 overflow-hidden">
+            <canvas id="spectrumCanvas" class="w-full h-full block"></canvas>
+          </div>
+          <!-- Vertical Peak dB Meter -->
+          <div class="col-span-2 h-20 sm:h-24 rounded-lg bg-black/50 border border-emerald-950/60 p-1.5 flex flex-col justify-between">
+            <div class="text-[9px] font-mono-tech text-zinc-500 text-center">dBFS</div>
+            <div class="flex-1 flex gap-1.5 justify-center py-1">
+              <div class="w-2.5 h-full bg-zinc-900 rounded-sm overflow-hidden flex flex-col justify-end">
+                <div id="vuLeft" class="w-full bg-gradient-to-t from-emerald-500 via-amber-400 to-rose-500 transition-all duration-75" style="height: 4%"></div>
+              </div>
+              <div class="w-2.5 h-full bg-zinc-900 rounded-sm overflow-hidden flex flex-col justify-end">
+                <div id="vuRight" class="w-full bg-gradient-to-t from-emerald-500 via-amber-400 to-rose-500 transition-all duration-75" style="height: 4%"></div>
+              </div>
+            </div>
+            <div class="text-[9px] font-mono-tech text-emerald-500/80 text-center">L / R</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Practice Mode Toolbar (Custom Audio Upload + Seed) -->
+      <div id="practiceToolbar" class="hidden mb-4 p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="hw-btn px-3 py-1.5 rounded-lg text-xs font-mono-tech text-zinc-200 cursor-pointer flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12" />
+            </svg>
+            <span>Load MP3/WAV</span>
+            <input id="customAudioInput" type="file" accept="audio/*" class="hidden" />
+          </label>
+          <span id="customTrackBadge" class="text-[11px] font-mono-tech text-zinc-400">Source: Procedural Synth</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="newSeedBtn" type="button" class="hw-btn px-3 py-1.5 rounded-lg text-xs font-mono-tech text-amber-300">
+            ↻ NEW PRACTICE SEED
+          </button>
+          <button id="copySeedLinkBtn" type="button" class="hw-btn px-3 py-1.5 rounded-lg text-xs font-mono-tech text-emerald-300">
+            SHARE SEED LINK
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Channel Console Strip Selector -->
+      <nav class="grid grid-cols-4 gap-2 mb-4" aria-label="Console Channels">
+        <button id="stepBtn0" type="button" class="hw-btn text-left p-2.5 rounded-xl flex flex-col justify-between">
+          <div class="flex items-center justify-between w-full mb-1">
+            <span class="text-[10px] font-mono-tech text-zinc-400">CH 01</span>
+            <span id="led0" class="led-pip"></span>
+          </div>
+          <div class="text-xs font-bold text-zinc-100 truncate">DYNAMICS</div>
+        </button>
+        <button id="stepBtn1" type="button" class="hw-btn text-left p-2.5 rounded-xl flex flex-col justify-between">
+          <div class="flex items-center justify-between w-full mb-1">
+            <span class="text-[10px] font-mono-tech text-zinc-400">CH 02</span>
+            <span id="led1" class="led-pip"></span>
+          </div>
+          <div class="text-xs font-bold text-zinc-100 truncate">PARAM EQ</div>
+        </button>
+        <button id="stepBtn2" type="button" class="hw-btn text-left p-2.5 rounded-xl flex flex-col justify-between">
+          <div class="flex items-center justify-between w-full mb-1">
+            <span class="text-[10px] font-mono-tech text-zinc-400">CH 03</span>
+            <span id="led2" class="led-pip"></span>
+          </div>
+          <div class="text-xs font-bold text-zinc-100 truncate">BPM / KEY</div>
+        </button>
+        <button id="stepBtn3" type="button" class="hw-btn text-left p-2.5 rounded-xl flex flex-col justify-between">
+          <div class="flex items-center justify-between w-full mb-1">
+            <span class="text-[10px] font-mono-tech text-zinc-400">CH 04</span>
+            <span id="led3" class="led-pip"></span>
+          </div>
+          <div class="text-xs font-bold text-zinc-100 truncate">REVERSE</div>
+        </button>
+      </nav>
+
+      <!-- Active Channel Module -->
+      <main id="gamePanel" class="rounded-xl bg-[#16161b] border border-zinc-800/90 p-4 sm:p-5 shadow-inner">
+        <!-- Dynamic Channel View -->
+      </main>
+
+      <!-- Bottom Rack Footer -->
+      <footer class="mt-4 pt-3 border-t border-zinc-800/70 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-tech text-zinc-500">
+        <span>100% CLIENT-SIDE WEB AUDIO DSP &bull; ZERO SERVER COST</span>
+        <span>TIP: PRESS SPACEBAR TO TAP TEMPO IN CH 03</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Stats Modal -->
+  <div id="statsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="rack-chassis rounded-2xl max-w-sm w-full p-5">
+      <div class="flex items-center justify-between mb-4 pb-2 border-b border-zinc-800">
+        <h3 class="text-sm font-mono-tech font-bold text-white uppercase tracking-wider">Studio Career Stats</h3>
+        <button id="closeStatsBtn" type="button" class="text-zinc-400 hover:text-white text-sm font-mono-tech px-2 py-0.5">[X]</button>
+      </div>
+      <div id="statsBody" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-lg bg-zinc-900 border border-emerald-500/40 text-xs font-mono-tech text-emerald-300 shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. 24-HOUR DAILY EPOCH & STORAGE ENGINE
+      // ==========================================
+      const EPOCH_MS = new Date(2026, 11, 1, 0, 0, 0, 0).getTime(); // Dec 1, 2026
+      const STORAGE_PREFIX = 'earcheck_mk2_';
+
+      function getLocalDayIndex() {
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        return Math.max(1, Math.floor((todayMidnight - EPOCH_MS) / 86400000) + 1);
+      }
+
+      function getMsUntilMidnight() {
+        const now = new Date();
+        const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+        return Math.max(0, tomorrow.getTime() - now.getTime());
+      }
+
+      function formatCountdown(ms) {
+        const sec = Math.floor(ms / 1000);
+        const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      }
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFIX + key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, val) {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      // ==========================================
+      // 2. PROCEDURAL STUDIO TRACKS
+      // ==========================================
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const BLACK_KEY_INDICES = new Set([1, 3, 6, 8, 10]);
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      const TRACK_CATALOG = [
+        {
+          id: 'neon-pulse',
+          title: 'Neon Pulse',
+          genre: 'Synthwave',
+          bpm: 120,
+          rootIndex: 9,
+          mode: 'Minor',
+          bassPattern: [45, 45, 48, 45, 41, 41, 43, 43],
+          arpPattern: [69, 72, 76, 81, 76, 72, 69, 72, 65, 69, 72, 77, 67, 71, 74, 79],
+          synthType: 'sawtooth'
+        },
+        {
+          id: 'midnight-808',
+          title: 'Midnight 808',
+          genre: 'Dark Trap',
+          bpm: 136,
+          rootIndex: 5,
+          mode: 'Minor',
+          bassPattern: [41, 41, 41, 44, 37, 37, 40, 41],
+          arpPattern: [65, 68, 72, 68, 77, 72, 68, 65, 61, 65, 68, 73, 64, 67, 72, 76],
+          synthType: 'triangle'
+        },
+        {
+          id: 'velvet-rhodes',
+          title: 'Velvet Rhodes',
+          genre: 'Lo-Fi House',
+          bpm: 96,
+          rootIndex: 0,
+          mode: 'Major',
+          bassPattern: [48, 48, 53, 53, 55, 55, 52, 50],
+          arpPattern: [60, 64, 67, 71, 65, 69, 72, 76, 67, 71, 74, 77, 64, 67, 71, 74],
+          synthType: 'sine'
+        },
+        {
+          id: 'acid-warehouse',
+          title: 'Acid Warehouse',
+          genre: 'Melodic Techno',
+          bpm: 128,
+          rootIndex: 2,
+          mode: 'Minor',
+          bassPattern: [38, 38, 50, 38, 41, 41, 43, 45],
+          arpPattern: [62, 65, 69, 74, 69, 65, 62, 69, 65, 69, 72, 77, 67, 70, 74, 79],
+          synthType: 'square'
+        }
+      ];
+
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const EQ_TARGETS = [210, 460, 1150, 2700, 5900];
+
+      function createChallenge(seedNum) {
+        const rng = mulberry32(seedNum);
+        const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+
+        return {
+          seed: seedNum,
+          r1: { trackId: pick(TRACK_CATALOG).id, cleanIsA: rng() > 0.5, answered: false, choice: null, score: 0 },
+          r2: { trackId: pick(TRACK_CATALOG).id, targetFreq: pick(EQ_TARGETS), guessFreq: 1000, boostEnabled: true, answered: false, score: 0 },
+          r3: { trackId: pick(TRACK_CATALOG).id, guessBpm: 120, guessRoot: 0, guessMode: 'Minor', taps: [], answered: false, score: 0 },
+          r4: { trackId: pick(TRACK_CATALOG).id, choiceId: null, answered: false, score: 0 }
+        };
+      }
+
+      function getTrackById(id) {
+        return TRACK_CATALOG.find((t) => t.id === id) || TRACK_CATALOG[0];
+      }
+
+      // ==========================================
+      // 3. APP STATE & URL SEED PARSING
+      // ==========================================
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlSeedParam = urlParams.get('seed');
+      const initialDay = getLocalDayIndex();
+
+      const state = {
+        mode: urlSeedParam ? 'practice' : 'daily',
+        dayIndex: initialDay,
+        practiceSeed: urlSeedParam ? Math.abs(parseInt(urlSeedParam, 10)) || 777 : Math.floor(Math.random() * 90000) + 10000,
+        currentRound: 0, // 0..3 or 4 summary
+        muted: false,
+        isPlaying: false,
+        activePlaybackTag: null,
+        customBuffer: null,
+        customTrackName: null,
+        stats: loadJSON('stats', { played: 0, streak: 0, bestStreak: 0, lastCompletedDay: 0, totalPointsSum: 0 }),
+        challenge: null
+      };
+
+      function initChallengeForMode() {
+        if (state.mode === 'daily') {
+          const saved = loadJSON(`daily_${state.dayIndex}`, null);
+          if (saved && saved.r1 && saved.r2 && saved.r3 && saved.r4) {
+            state.challenge = saved;
+            const allDone = saved.r1.answered && saved.r2.answered && saved.r3.answered && saved.r4.answered;
+            state.currentRound = allDone ? 4 : 0;
+          } else {
+            state.challenge = createChallenge(state.dayIndex * 9973 + 42);
+            state.currentRound = 0;
+          }
+        } else {
+          state.challenge = createChallenge(state.practiceSeed);
+          state.currentRound = 0;
+        }
+      }
+
+      function persistDailyIfNeeded() {
+        if (state.mode !== 'daily') return;
+        saveJSON(`daily_${state.dayIndex}`, state.challenge);
+        const ch = state.challenge;
+        if (ch.r1.answered && ch.r2.answered && ch.r3.answered && ch.r4.answered) {
+          if (state.stats.lastCompletedDay !== state.dayIndex) {
+            const isConsecutive = state.stats.lastCompletedDay === state.dayIndex - 1;
+            state.stats.streak = isConsecutive ? state.stats.streak + 1 : 1;
+            state.stats.bestStreak = Math.max(state.stats.bestStreak, state.stats.streak);
+            state.stats.played += 1;
+            state.stats.lastCompletedDay = state.dayIndex;
+            state.stats.totalPointsSum += ch.r1.score + ch.r2.score + ch.r3.score + ch.r4.score;
+            saveJSON('stats', state.stats);
+          }
+        }
+      }
+
+      initChallengeForMode();
+
+      // ==========================================
+      // 4. WEB AUDIO DSP & SYNTHESIS ENGINE
+      // ==========================================
+      let audioCtx = null;
+      let masterGain = null;
+      let analyser = null;
+      let activeNodes = [];
+      let bufferCache = {};
+      let eqUserFilter = null;
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = state.muted ? 0 : 0.85;
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.78;
+          masterGain.connect(analyser);
+          analyser.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function stopAudio() {
+        activeNodes.forEach((n) => {
+          try {
+            if (typeof n.stop === 'function') n.stop();
+            n.disconnect();
+          } catch (e) {}
+        });
+        activeNodes = [];
+        eqUserFilter = null;
+        state.isPlaying = false;
+        state.activePlaybackTag = null;
+        updateAudioStatusUI();
+      }
+
+      function makeDistortionCurve(amount) {
+        const samples = 44100;
+        const curve = new Float32Array(samples);
+        const deg = Math.PI / 180;
+        for (let i = 0; i < samples; ++i) {
+          const x = (i * 2) / samples - 1;
+          curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+        }
+        return curve;
+      }
+
+      async function renderTrackBuffer(track) {
+        if (state.mode === 'practice' && state.customBuffer) {
+          return state.customBuffer;
+        }
+        if (bufferCache[track.id]) return bufferCache[track.id];
+
+        const sampleRate = 44100;
+        const beatSec = 60 / track.bpm;
+        const duration = 8 * beatSec;
+        const offline = new OfflineAudioContext(2, Math.floor(sampleRate * duration), sampleRate);
+        const stepSec = beatSec / 2;
+
+        for (let step = 0; step < 16; step++) {
+          const t = step * stepSec;
+
+          if (step % 4 === 0 || (track.id === 'midnight-808' && (step === 6 || step === 14))) {
+            const osc = offline.createOscillator();
+            const gain = offline.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(135, t);
+            osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+            gain.gain.setValueAtTime(0.85, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+            osc.connect(gain);
+            gain.connect(offline.destination);
+            osc.start(t);
+            osc.stop(t + 0.3);
+          }
+
+          if (step === 4 || step === 12) {
+            const bufLen = Math.floor(sampleRate * 0.16);
+            const noiseBuf = offline.createBuffer(1, bufLen, sampleRate);
+            const data = noiseBuf.getChannelData(0);
+            for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.04));
+            const noise = offline.createBufferSource();
+            noise.buffer = noiseBuf;
+            const bp = offline.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 1800;
+            const nGain = offline.createGain();
+            nGain.gain.setValueAtTime(0.55, t);
+            nGain.gain.exponentialRampToValueAtTime(0.01, t + 0.16);
+            noise.connect(bp);
+            bp.connect(nGain);
+            nGain.connect(offline.destination);
+            noise.start(t);
+          }
+
+          if (step % 2 === 1 || track.id === 'midnight-808') {
+            const hatLen = Math.floor(sampleRate * 0.05);
+            const hatBuf = offline.createBuffer(1, hatLen, sampleRate);
+            const hData = hatBuf.getChannelData(0);
+            for (let i = 0; i < hatLen; i++) hData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.012));
+            const hat = offline.createBufferSource();
+            hat.buffer = hatBuf;
+            const hp = offline.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 7200;
+            const hGain = offline.createGain();
+            hGain.gain.setValueAtTime(0.18, t);
+            hat.connect(hp);
+            hp.connect(hGain);
+            hGain.connect(offline.destination);
+            hat.start(t);
+          }
+
+          if (step % 2 === 0) {
+            const bNote = track.bassPattern[(step / 2) % track.bassPattern.length];
+            const bOsc = offline.createOscillator();
+            const bFilter = offline.createBiquadFilter();
+            const bGain = offline.createGain();
+            bOsc.type = 'sawtooth';
+            bOsc.frequency.setValueAtTime(midiToFreq(bNote), t);
+            bFilter.type = 'lowpass';
+            bFilter.frequency.setValueAtTime(520, t);
+            bFilter.frequency.exponentialRampToValueAtTime(160, t + stepSec * 1.8);
+            bGain.gain.setValueAtTime(0.32, t);
+            bGain.gain.exponentialRampToValueAtTime(0.01, t + stepSec * 1.9);
+            bOsc.connect(bFilter);
+            bFilter.connect(bGain);
+            bGain.connect(offline.destination);
+            bOsc.start(t);
+            bOsc.stop(t + stepSec * 1.95);
+          }
+
+          const aNote = track.arpPattern[step % track.arpPattern.length];
+          const aOsc = offline.createOscillator();
+          const aFilter = offline.createBiquadFilter();
+          const aGain = offline.createGain();
+          aOsc.type = track.synthType;
+          aOsc.frequency.setValueAtTime(midiToFreq(aNote), t);
+          aFilter.type = 'lowpass';
+          aFilter.frequency.setValueAtTime(3400, t);
+          aGain.gain.setValueAtTime(0.001, t);
+          aGain.gain.linearRampToValueAtTime(0.18, t + 0.015);
+          aGain.gain.exponentialRampToValueAtTime(0.008, t + stepSec * 0.9);
+          aOsc.connect(aFilter);
+          aFilter.connect(aGain);
+          aGain.connect(offline.destination);
+          aOsc.start(t);
+          aOsc.stop(t + stepSec * 0.95);
+        }
+
+        const rendered = await offline.startRendering();
+        bufferCache[track.id] = rendered;
+        return rendered;
+      }
+
+      function createReversedBuffer(buf) {
+        const rev = audioCtx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+        for (let c = 0; c < buf.numberOfChannels; c++) {
+          const src = buf.getChannelData(c);
+          const dst = rev.getChannelData(c);
+          for (let i = 0; i < buf.length; i++) dst[i] = src[buf.length - 1 - i];
+        }
+        return rev;
+      }
+
+      async function playRound1Mix(which) {
+        ensureAudioContext();
+        stopAudio();
+        const r1 = state.challenge.r1;
+        const track = getTrackById(r1.trackId);
+        const buf = await renderTrackBuffer(track);
+        const isClean = (which === 'A' && r1.cleanIsA) || (which === 'B' && !r1.cleanIsA);
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        if (isClean) {
+          const gain = audioCtx.createGain();
+          gain.gain.value = 0.95;
+          src.connect(gain);
+          gain.connect(masterGain);
+          activeNodes.push(src, gain);
+        } else {
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -34;
+          comp.knee.value = 2;
+          comp.ratio.value = 18;
+          comp.attack.value = 0.001;
+          comp.release.value = 0.04;
+
+          const shaper = audioCtx.createWaveShaper();
+          shaper.curve = makeDistortionCurve(14);
+          shaper.oversample = '2x';
+
+          const makeup = audioCtx.createGain();
+          makeup.gain.value = 1.65;
+
+          src.connect(comp);
+          comp.connect(shaper);
+          shaper.connect(makeup);
+          makeup.connect(masterGain);
+          activeNodes.push(src, comp, shaper, makeup);
+        }
+
+        src.start();
+        state.isPlaying = true;
+        state.activePlaybackTag = `CH 01 // MIX ${which}`;
+        updateAudioStatusUI();
+      }
+
+      async function playRound2EQ() {
+        ensureAudioContext();
+        stopAudio();
+        const r2 = state.challenge.r2;
+        const track = getTrackById(r2.trackId);
+        const buf = await renderTrackBuffer(track);
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        const notch = audioCtx.createBiquadFilter();
+        notch.type = 'peaking';
+        notch.frequency.value = r2.targetFreq;
+        notch.Q.value = 2.4;
+        notch.gain.value = -16;
+
+        eqUserFilter = audioCtx.createBiquadFilter();
+        eqUserFilter.type = 'peaking';
+        eqUserFilter.frequency.value = r2.guessFreq;
+        eqUserFilter.Q.value = 2.4;
+        eqUserFilter.gain.value = r2.boostEnabled ? 15 : 0;
+
+        src.connect(notch);
+        notch.connect(eqUserFilter);
+        eqUserFilter.connect(masterGain);
+        activeNodes.push(src, notch, eqUserFilter);
+        src.start();
+
+        state.isPlaying = true;
+        state.activePlaybackTag = `CH 02 // PARAM EQ`;
+        updateAudioStatusUI();
+      }
+
+      async function playRound3Loop() {
+        ensureAudioContext();
+        stopAudio();
+        const track = getTrackById(state.challenge.r3.trackId);
+        const buf = await renderTrackBuffer(track);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(masterGain);
+        activeNodes.push(src);
+        src.start();
+
+        state.isPlaying = true;
+        state.activePlaybackTag = `CH 03 // TEMPO & KEY`;
+        updateAudioStatusUI();
+      }
+
+      function playReferencePitch(noteIndex) {
+        ensureAudioContext();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = midiToFreq(60 + noteIndex);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.28, audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.48);
+      }
+
+      async function playRound4Clip(reversed) {
+        ensureAudioContext();
+        stopAudio();
+        const track = getTrackById(state.challenge.r4.trackId);
+        // Round 4 always uses procedural catalog tracks so the 4-track ID matches
+        const prevCustom = state.customBuffer;
+        state.customBuffer = null;
+        const raw = await renderTrackBuffer(track);
+        state.customBuffer = prevCustom;
+
+        const buf = reversed ? createReversedBuffer(raw) : raw;
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(masterGain);
+        activeNodes.push(src);
+        src.start();
+
+        state.isPlaying = true;
+        state.activePlaybackTag = reversed ? `CH 04 // REVERSED` : `CH 04 // ${track.title.toUpperCase()}`;
+        updateAudioStatusUI();
+      }
+
+      // ==========================================
+      // 5. OLED SPECTRUM & VU METER LOOP
+      // ==========================================
+      function drawSpectrumAndVU() {
+        const canvas = document.getElementById('spectrumCanvas');
+        const vuL = document.getElementById('vuLeft');
+        const vuR = document.getElementById('vuRight');
+
+        if (canvas) {
+          const rect = canvas.getBoundingClientRect();
+          if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
+            canvas.width = Math.max(200, Math.floor(rect.width));
+            canvas.height = Math.max(70, Math.floor(rect.height));
+          }
+          const ctx = canvas.getContext('2d');
+          const w = canvas.width;
+          const h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.08)';
+          ctx.lineWidth = 1;
+          for (let y = h * 0.25; y < h; y += h * 0.25) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+
+          if (!analyser || !state.isPlaying) {
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.moveTo(0, h / 2);
+            ctx.lineTo(w, h / 2);
+            ctx.stroke();
+            if (vuL) vuL.style.height = '4%';
+            if (vuR) vuR.style.height = '4%';
+          } else {
+            const bins = analyser.frequencyBinCount;
+            const freqData = new Uint8Array(bins);
+            analyser.getByteFrequencyData(freqData);
+
+            const barCount = 52;
+            const barW = w / barCount;
+            let peak = 0;
+            for (let i = 0; i < barCount; i++) {
+              const val = freqData[Math.floor((i / barCount) * (bins * 0.78))] / 255;
+              if (val > peak) peak = val;
+              const barH = Math.max(2, val * (h - 8));
+              const x = i * barW + 1.5;
+              const y = h - barH;
+              ctx.fillStyle = val > 0.82 ? '#f59e0b' : '#34d399';
+              ctx.fillRect(x, y, Math.max(2, barW - 3), barH);
+            }
+
+            const pct = Math.min(100, Math.max(6, Math.round(peak * 105)));
+            if (vuL) vuL.style.height = `${pct}%`;
+            if (vuR) vuR.style.height = `${Math.max(6, pct - 3)}%`;
+          }
+        }
+        requestAnimationFrame(drawSpectrumAndVU);
+      }
+
+      // ==========================================
+      // 6. UI HELPERS & CONSOLE RENDERING
+      // ==========================================
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add('opacity-0'), 2400);
+      }
+
+      function updateAudioStatusUI() {
+        const led = document.getElementById('audioLed');
+        const txt = document.getElementById('audioStatusText');
+        if (state.isPlaying) {
+          led.className = 'led-pip on-mint';
+          txt.textContent = state.activePlaybackTag;
+          txt.className = 'text-[11px] font-mono-tech uppercase tracking-wider text-emerald-400';
+        } else {
+          led.className = 'led-pip';
+          txt.textContent = 'SIGNAL IDLE // PRESS PLAY ON CHANNEL';
+          txt.className = 'text-[11px] font-mono-tech uppercase tracking-wider text-zinc-400';
+        }
+      }
+
+      function updateHeaderAndConsole() {
+        const ch = state.challenge;
+        const total = ch.r1.score + ch.r2.score + ch.r3.score + ch.r4.score;
+        document.getElementById('totalScoreDisplay').textContent = String(total).padStart(3, '0');
+        document.getElementById('streakPill').textContent = `${state.stats.streak}d`;
+
+        const modeBadge = document.getElementById('modeBadge');
+        const dailyBtn = document.getElementById('dailyModeBtn');
+        const pracBtn = document.getElementById('practiceModeBtn');
+        const toolbar = document.getElementById('practiceToolbar');
+
+        if (state.mode === 'daily') {
+          modeBadge.textContent = `DAILY #${String(state.dayIndex).padStart(3, '0')}`;
+          modeBadge.className = 'text-[10px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          dailyBtn.className = 'px-2.5 py-1 rounded text-[11px] font-mono-tech font-semibold bg-emerald-500 text-zinc-950';
+          pracBtn.className = 'px-2.5 py-1 rounded text-[11px] font-mono-tech font-semibold text-zinc-400 hover:text-zinc-200';
+          toolbar.classList.add('hidden');
+        } else {
+          modeBadge.textContent = `SEED #${state.practiceSeed}`;
+          modeBadge.className = 'text-[10px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          pracBtn.className = 'px-2.5 py-1 rounded text-[11px] font-mono-tech font-semibold bg-amber-400 text-zinc-950';
+          dailyBtn.className = 'px-2.5 py-1 rounded text-[11px] font-mono-tech font-semibold text-zinc-400 hover:text-zinc-200';
+          toolbar.classList.remove('hidden');
+        }
+
+        const rounds = [ch.r1, ch.r2, ch.r3, ch.r4];
+        rounds.forEach((r, idx) => {
+          const btn = document.getElementById(`stepBtn${idx}`);
+          const led = document.getElementById(`led${idx}`);
+          const active = state.currentRound === idx;
+          btn.className = `hw-btn text-left p-2.5 rounded-xl flex flex-col justify-between ${active ? 'border-emerald-500/80' : ''}`;
+          if (active) led.className = 'led-pip on-amber';
+          else if (r.answered) led.className = r.score >= 15 ? 'led-pip on-mint' : 'led-pip on-red';
+          else led.className = 'led-pip';
+        });
+      }
+
+      function freqToSlider(freq) {
+        return Math.round(((Math.log10(freq) - Math.log10(80)) / (Math.log10(12000) - Math.log10(80))) * 1000);
+      }
+
+      function sliderToFreq(val) {
+        const min = Math.log10(80);
+        const max = Math.log10(12000);
+        return Math.round(Math.pow(10, min + (val / 1000) * (max - min)));
+      }
+
+      function formatFreq(f) {
+        return f >= 1000 ? `${(f / 1000).toFixed(1)} kHz` : `${f} Hz`;
+      }
+
+      function drawEQCurve() {
+        const canvas = document.getElementById('eqCurveCanvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(240, Math.floor(rect.width));
+        canvas.height = Math.max(115, Math.floor(rect.height));
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        const midY = h / 2;
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.12)';
+        ctx.lineWidth = 1;
+        [100, 300, 1000, 3000, 8000].forEach((f) => {
+          const x = (freqToSlider(f) / 1000) * w;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+          ctx.fillStyle = '#6ee7b7';
+          ctx.font = '10px JetBrains Mono, monospace';
+          ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x + 3, h - 6);
+        });
+
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(113, 113, 122, 0.45)';
+        ctx.moveTo(0, midY);
+        ctx.lineTo(w, midY);
+        ctx.stroke();
+
+        const r2 = state.challenge.r2;
+        const userX = (freqToSlider(r2.guessFreq) / 1000) * w;
+        const targetX = (freqToSlider(r2.targetFreq) / 1000) * w;
+
+        if (r2.answered) {
+          ctx.beginPath();
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2.5;
+          for (let x = 0; x <= w; x++) {
+            const d = (x - targetX) / 26;
+            const y = midY + Math.exp(-(d * d)) * (h * 0.38);
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.strokeStyle = r2.boostEnabled ? '#34d399' : '#52525b';
+        ctx.lineWidth = 2.5;
+        for (let x = 0; x <= w; x++) {
+          const d = (x - userX) / 26;
+          const boostAmt = r2.boostEnabled ? Math.exp(-(d * d)) * (h * 0.36) : 0;
+          const y = midY - boostAmt;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // ==========================================
+      // 7. CHANNEL VIEWS
+      // ==========================================
+      function render() {
+        updateHeaderAndConsole();
+        const panel = document.getElementById('gamePanel');
+        const r = state.currentRound;
+        if (r === 0) renderRound1(panel);
+        else if (r === 1) renderRound2(panel);
+        else if (r === 2) renderRound3(panel);
+        else if (r === 3) renderRound4(panel);
+        else renderSummary(panel);
+      }
+
+      function renderRound1(panel) {
+        const r1 = state.challenge.r1;
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <span class="text-[10px] font-mono-tech uppercase tracking-widest text-amber-400">CH 01 // DYNAMICS &amp; LIMITING</span>
+              <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Spot the Uncompressed Mix</h2>
+              <p class="text-xs sm:text-sm text-zinc-400 mt-1">Toggle between <strong class="text-zinc-200">Mix A</strong> and <strong class="text-zinc-200">Mix B</strong>. One has natural punch; the other is squashed at 18:1 with saturation.</p>
+            </div>
+            <span class="text-[11px] font-mono-tech px-2 py-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-300">MAX 25 PTS</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+            <button id="playABtn" type="button" class="hw-btn py-3 px-4 rounded-xl font-mono-tech font-bold text-xs text-emerald-300 flex items-center justify-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> AUDITION MIX A
+            </button>
+            <button id="playBBtn" type="button" class="hw-btn py-3 px-4 rounded-xl font-mono-tech font-bold text-xs text-amber-300 flex items-center justify-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span> AUDITION MIX B
+            </button>
+            <button id="stopAudioBtn" type="button" class="hw-btn py-3 px-4 rounded-xl font-mono-tech text-xs text-zinc-400">
+              ■ STOP TRANSPORT
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <button id="chooseABtn" type="button" ${r1.answered ? 'disabled' : ''} class="hw-btn p-4 rounded-xl text-left ${r1.choice === 'A' ? 'border-emerald-500' : ''}">
+              <div class="text-[10px] font-mono-tech text-zinc-400">SELECT CLEAN</div>
+              <div class="text-sm sm:text-base font-bold text-white mt-0.5">Mix A is Clean</div>
+            </button>
+            <button id="chooseBBtn" type="button" ${r1.answered ? 'disabled' : ''} class="hw-btn p-4 rounded-xl text-left ${r1.choice === 'B' ? 'border-emerald-500' : ''}">
+              <div class="text-[10px] font-mono-tech text-zinc-400">SELECT CLEAN</div>
+              <div class="text-sm sm:text-base font-bold text-white mt-0.5">Mix B is Clean</div>
+            </button>
+          </div>
+
+          ${r1.answered ? `
+            <div class="oled-screen p-3.5 rounded-xl mb-4">
+              <div class="relative z-10 font-mono-tech text-xs ${r1.score === 25 ? 'text-emerald-300' : 'text-rose-400'} font-bold">
+                ${r1.score === 25 ? '[PASS] +25 PTS' : '[MISS] +0 PTS'} // MIX ${r1.cleanIsA ? 'A' : 'B'} WAS UNCOMPRESSED
+              </div>
+              <p class="relative z-10 text-xs text-zinc-400 mt-1">Crushed channel had -34 dB threshold, 18:1 ratio, and waveshaper drive.</p>
+            </div>
+            <button id="nextRoundBtn" type="button" class="hw-btn hw-btn-primary w-full py-3 rounded-xl font-mono-tech font-bold text-xs uppercase tracking-wider">
+              PATCH TO CH 02: PARAMETRIC EQ &rarr;
+            </button>
+          ` : ''}
+        `;
+
+        document.getElementById('playABtn').addEventListener('click', () => playRound1Mix('A'));
+        document.getElementById('playBBtn').addEventListener('click', () => playRound1Mix('B'));
+        document.getElementById('stopAudioBtn').addEventListener('click', stopAudio);
+
+        if (!r1.answered) {
+          const submitR1 = (pick) => {
+            r1.choice = pick;
+            r1.answered = true;
+            r1.score = ((pick === 'A' && r1.cleanIsA) || (pick === 'B' && !r1.cleanIsA)) ? 25 : 0;
+            persistDailyIfNeeded();
+            render();
+          };
+          document.getElementById('chooseABtn').addEventListener('click', () => submitR1('A'));
+          document.getElementById('chooseBBtn').addEventListener('click', () => submitR1('B'));
+        } else {
+          document.getElementById('nextRoundBtn').addEventListener('click', () => {
+            stopAudio();
+            state.currentRound = 1;
+            render();
+          });
+        }
+      }
+
+      function renderRound2(panel) {
+        const r2 = state.challenge.r2;
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <span class="text-[10px] font-mono-tech uppercase tracking-widest text-amber-400">CH 02 // PARAMETRIC EQ SURGERY</span>
+              <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Sweep &amp; Restore the Missing Band</h2>
+              <p class="text-xs sm:text-sm text-zinc-400 mt-1">A hidden <span class="font-mono-tech text-rose-400">-16 dB</span> notch is carved out. Slide the console fader to sweep your <span class="font-mono-tech text-emerald-400">+15 dB</span> boost until the mix locks back in.</p>
+            </div>
+            <span class="text-[11px] font-mono-tech px-2 py-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-300">MAX 25 PTS</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <button id="playEqBtn" type="button" class="hw-btn hw-btn-primary py-2.5 px-4 rounded-xl font-mono-tech font-bold text-xs">
+              ▶ PLAY EQ LOOP
+            </button>
+            <button id="toggleBoostBtn" type="button" class="hw-btn py-2.5 px-4 rounded-xl font-mono-tech text-xs ${r2.boostEnabled ? 'text-emerald-300 border-emerald-500/50' : 'text-zinc-400'}">
+              BOOST: ${r2.boostEnabled ? 'IN (+15 dB)' : 'BYPASSED'}
+            </button>
+            <button id="stopAudioBtn" type="button" class="hw-btn py-2.5 px-3 rounded-xl font-mono-tech text-xs text-zinc-400">
+              ■ STOP
+            </button>
+          </div>
+
+          <div class="oled-screen rounded-xl p-3 mb-4">
+            <div class="flex items-center justify-between text-xs font-mono-tech mb-2 relative z-10">
+              <span class="text-zinc-400">CENTER FREQ</span>
+              <span id="freqReadout" class="text-emerald-400 font-bold text-sm">${formatFreq(r2.guessFreq)}</span>
+            </div>
+            <div class="relative h-28 w-full mb-3 z-10">
+              <canvas id="eqCurveCanvas" class="w-full h-full block"></canvas>
+            </div>
+            <input id="eqSlider" type="range" min="0" max="1000" value="${freqToSlider(r2.guessFreq)}" ${r2.answered ? 'disabled' : ''} class="console-fader w-full relative z-10" />
+          </div>
+
+          ${!r2.answered ? `
+            <button id="lockEqBtn" type="button" class="hw-btn hw-btn-primary w-full py-3 rounded-xl font-mono-tech font-bold text-xs uppercase tracking-wider">
+              LOCK FREQUENCY (${formatFreq(r2.guessFreq)})
+            </button>
+          ` : `
+            <div class="oled-screen p-3.5 rounded-xl mb-4">
+              <div class="relative z-10 font-mono-tech text-xs font-bold text-white">
+                +${r2.score} PTS // HIDDEN NOTCH: <span class="text-rose-400">${formatFreq(r2.targetFreq)}</span> | YOURS: <span class="text-emerald-400">${formatFreq(r2.guessFreq)}</span>
+              </div>
+            </div>
+            <button id="nextRoundBtn" type="button" class="hw-btn hw-btn-primary w-full py-3 rounded-xl font-mono-tech font-bold text-xs uppercase tracking-wider">
+              PATCH TO CH 03: BPM &amp; KEY &rarr;
+            </button>
+          `}
+        `;
+
+        drawEQCurve();
+        document.getElementById('playEqBtn').addEventListener('click', playRound2EQ);
+        document.getElementById('stopAudioBtn').addEventListener('click', stopAudio);
+        document.getElementById('toggleBoostBtn').addEventListener('click', () => {
+          r2.boostEnabled = !r2.boostEnabled;
+          if (eqUserFilter) eqUserFilter.gain.value = r2.boostEnabled ? 15 : 0;
+          render();
+        });
+
+        document.getElementById('eqSlider').addEventListener('input', (e) => {
+          r2.guessFreq = sliderToFreq(Number(e.target.value));
+          document.getElementById('freqReadout').textContent = formatFreq(r2.guessFreq);
+          const lockBtn = document.getElementById('lockEqBtn');
+          if (lockBtn) lockBtn.textContent = `LOCK FREQUENCY (${formatFreq(r2.guessFreq)})`;
+          if (eqUserFilter) eqUserFilter.frequency.value = r2.guessFreq;
+          drawEQCurve();
+        });
+
+        if (!r2.answered) {
+          document.getElementById('lockEqBtn').addEventListener('click', () => {
+            const octavesOff = Math.abs(Math.log2(r2.guessFreq / r2.targetFreq));
+            r2.score = Math.max(0, Math.round(25 * Math.max(0, 1 - octavesOff / 1.5)));
+            r2.answered = true;
+            persistDailyIfNeeded();
+            render();
+          });
+        } else {
+          document.getElementById('nextRoundBtn').addEventListener('click', () => {
+            stopAudio();
+            state.currentRound = 2;
+            render();
+          });
+        }
+      }
+
+      function renderRound3(panel) {
+        const r3 = state.challenge.r3;
+        const track = getTrackById(r3.trackId);
+
+        // Tactile 12-Key Piano Keyboard Strip
+        const pianoKeys = NOTE_NAMES.map((n, idx) => {
+          const isBlack = BLACK_KEY_INDICES.has(idx);
+          const selected = r3.guessRoot === idx;
+          return `
+            <button type="button" data-note="${idx}" class="note-btn h-14 rounded-b-lg border text-[11px] font-mono-tech font-bold flex flex-col justify-end items-center pb-1.5 transition ${
+              selected
+                ? 'bg-emerald-500 text-zinc-950 border-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.45)]'
+                : isBlack
+                  ? 'bg-zinc-950 text-zinc-300 border-zinc-700 hover:border-zinc-500'
+                  : 'bg-zinc-200 text-zinc-900 border-zinc-400 hover:bg-white'
+            }">${n}</button>
+          `;
+        }).join('');
+
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <span class="text-[10px] font-mono-tech uppercase tracking-widest text-amber-400">CH 03 // TEMPO &amp; HARMONY</span>
+              <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Tap-Tempo &amp; Key Radar</h2>
+              <p class="text-xs sm:text-sm text-zinc-400 mt-1">Tap the MPC pad (or hit <span class="font-mono-tech text-zinc-200">Spacebar</span>) to lock BPM, then audition notes on the keyboard to find the Root &amp; Mode.</p>
+            </div>
+            <span class="text-[11px] font-mono-tech px-2 py-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-300">MAX 25 PTS</span>
+          </div>
+
+          <div class="flex items-center gap-2 mb-4">
+            <button id="playR3Btn" type="button" class="hw-btn hw-btn-primary py-2.5 px-4 rounded-xl font-mono-tech font-bold text-xs">
+              ▶ PLAY LOOP
+            </button>
+            <button id="stopAudioBtn" type="button" class="hw-btn py-2.5 px-3 rounded-xl font-mono-tech text-xs text-zinc-400">
+              ■ STOP
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 mb-4">
+            <!-- Tap Tempo MPC Pad -->
+            <div class="sm:col-span-5 p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-800 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-mono-tech text-zinc-400">TEMPO READOUT</span>
+                <span id="bpmReadout" class="text-2xl font-mono-tech font-bold text-amber-400">${r3.guessBpm} <span class="text-xs text-zinc-500">BPM</span></span>
+              </div>
+              <button id="tapTempoBtn" type="button" ${r3.answered ? 'disabled' : ''} class="hw-btn hw-btn-amber w-full py-5 rounded-xl font-mono-tech font-extrabold text-xs tracking-widest uppercase mb-3">
+                TAP PAD [SPACE]
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="bpmMinusBtn" type="button" ${r3.answered ? 'disabled' : ''} class="hw-btn py-1.5 rounded-lg text-xs font-mono-tech text-zinc-300">-1 BPM</button>
+                <button id="bpmPlusBtn" type="button" ${r3.answered ? 'disabled' : ''} class="hw-btn py-1.5 rounded-lg text-xs font-mono-tech text-zinc-300">+1 BPM</button>
+              </div>
+            </div>
+
+            <!-- 12-Key Chromatic Piano Strip -->
+            <div class="sm:col-span-7 p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-800 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-mono-tech text-zinc-400">AUDITION PITCH KEYBOARD</span>
+                <span class="text-sm font-mono-tech font-bold text-emerald-400">${NOTE_NAMES[r3.guessRoot]} ${r3.guessMode.toUpperCase()}</span>
+              </div>
+              <div class="grid grid-cols-12 gap-1 mb-3">
+                ${pianoKeys}
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="modeMajorBtn" type="button" ${r3.answered ? 'disabled' : ''} class="hw-btn py-2 rounded-lg text-xs font-mono-tech font-bold ${r3.guessMode === 'Major' ? 'border-emerald-500 text-emerald-300' : 'text-zinc-400'}">MAJOR</button>
+                <button id="modeMinorBtn" type="button" ${r3.answered ? 'disabled' : ''} class="hw-btn py-2 rounded-lg text-xs font-mono-tech font-bold ${r3.guessMode === 'Minor' ? 'border-emerald-500 text-emerald-300' : 'text-zinc-400'}">MINOR</button>
+              </div>
+            </div>
+          </div>
+
+          ${!r3.answered ? `
+            <button id="lockR3Btn" type="button" class="hw-btn hw-btn-primary w-full py-3 rounded-xl font-mono-tech font-bold text-xs uppercase tracking-wider">
+              LOCK TEMPO &amp; KEY (${r3.guessBpm} BPM &bull; ${NOTE_NAMES[r3.guessRoot]} ${r3.guessMode})
+            </button>
+          ` : `
+            <div class="oled-screen p-3.5 rounded-xl mb-4">
+              <div class="relative z-10 font-mono-tech text-xs font-bold text-white">
+                +${r3.score} PTS // ACTUAL: <span class="text-emerald-400">${track.bpm} BPM &bull; ${NOTE_NAMES[track.rootIndex]} ${track.mode.toUpperCase()}</span>
+              </div>
+            </div>
+            <button id="nextRoundBtn" type="button" class="hw-btn hw-btn-primary w-full py-3 rounded-xl font-mono-tech font-bold text-xs uppercase tracking-wider">
+              PATCH TO CH 04: REVERSE BUFFER &rarr;
+            </button>
+          `}
+        `;
+
+        document.getElementById('playR3Btn').addEventListener('click', playRound3Loop);
+        document.getElementById('stopAudioBtn').addEventListener('click', stopAudio);
+
+        if (!r3.answered) {
+          document.getElementById('tapTempoBtn').addEventListener('click', triggerTapTempo);
+          document.getElementById('bpmMinusBtn').addEventListener('click', () => {
+            r3.guessBpm = Math.max(60, r3.guessBpm - 1);
+            render();
+          });
+          document.getElementById('bpmPlusBtn').addEventListener('click', () => {
+            r3.guessBpm = Math.min(200, r3.guessBpm + 1);
+            render();
+          });
+
+          panel.querySelectorAll('.note-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.getAttribute('data-note'));
+              r3.guessRoot = idx;
+              playReferencePitch(idx);
+              render();
+            });
+          });
+
+          document.getElementById('modeMajorBtn').addEventListener('click', () => {
+            r3.guessMode = 'Major';
+            render();
+          });
+          document.getElementById('modeMinorBtn').addEventListener('click', () => {
+            r3.guessMode = 'Minor';
+            render();
+          });
+
+          document.getElementById('lockR3Btn').addEventListener('click', () => {
+            const bpmDiff = Math.abs(r3.guessBpm - track.bpm);
+            const bpmPts = Math.max(0, Math.round(13 * Math.max(0, 1 - bpmDiff / 18)));
+            const rootPts = r3.guessRoot === track.rootIndex ? 7 : 0;
+            const modePts = r3.guessMode === track.mode ? 5 : 0;
+            r3.score = bpmPts + rootPts + modePts;
+            r3.answered = true;
+            persistDailyIfNeeded();
+            render();
+          });
+        } else {
+          document.getElementById('nextRoundBtn').addEventListener('click', () => {
+            stopAudio();
+            state.currentRound = 3;
+            render();
+          });
+        }
+      }
+
+      function triggerTapTempo() {
+        const r3 = state.challenge.r3;
+        if (state.currentRound !== 2 || r3.answered) return;
+        const now = performance.now();
+        if (r3.taps.length > 0 && now - r3.taps[r3.taps.length - 1] > 2000) r3.taps = [];
+        r3.taps.push(now);
+        if (r3.taps.length > 6) r3.taps.shift();
+        if (r3.taps.length >= 2) {
+          let sum = 0;
+          for (let i = 1; i < r3.taps.length; i++) sum += r3.taps[i] - r3.taps[i - 1];
+          r3.guessBpm = Math.min(200, Math.max(60, Math.round(60000 / (sum / (r3.taps.length - 1)))));
+          const readout = document.getElementById('bpmReadout');
+          if (readout) readout.innerHTML = `${r3.guessBpm} <span class="text-xs text-zinc-500">BPM</span>`;
+          const lockBtn = document.getElementById('lockR3Btn');
+          if (lockBtn) lockBtn.textContent = `LOCK TEMPO & KEY (${r3.guessBpm} BPM • ${NOTE_NAMES[r3.guessRoot]} ${r3.guessMode})`;
+        }
+      }
+
+      function renderRound4(panel) {
+        const r4 = state.challenge.r4;
+        const track = getTrackById(r4.trackId);
+
+        const cards = TRACK_CATALOG.map((t) => `
+          <button type="button" data-track="${t.id}" ${r4.answered ? 'disabled' : ''} class="hw-btn r4-card p-3.5 rounded-xl text-left ${r4.choiceId === t.id ? 'border-emerald-500' : ''}">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm text-white">${t.title}</span>
+              <span class="text-[10px] font-mono-tech px-2 py-0.5 rounded bg-zinc-950 text-amber-300 border border-zinc-800">${t.bpm} BPM</span>
+            </div>
+            <div class="text-xs font-mono-tech text-zinc-400 mt-1">${t.genre} &bull; ${NOTE_NAMES[t.rootIndex]} ${t.mode}</div>
+          </button>
+        `).join('');
+
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <span class="text-[10px] font-mono-tech uppercase tracking-widest text-amber-400">CH 04 // TAPE REVERSE BUFFER</span>
+              <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Decode the Reversed Track</h2>
+              <p class="text-xs sm:text-sm text-zinc-400 mt-1">Raw Float32 audio samples are inverted backward. Listen to the reversed transients and identify the source track.</p>
+            </div>
+            <span class="text-[11px] font-mono-tech px-2 py-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-300">MAX 25 PTS</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <button id="playRevBtn" type="button" class="hw-btn hw-btn-amber py-2.5 px-4 rounded-xl font-mono-tech font-bold text-xs">
+              ◀ PLAY REVERSED TAPE
+            </button>
+            ${r4.answered ? `
+              <button id="playFwdBtn" type="button" class="hw-btn hw-btn-primary py-2.5 px-4 rounded-xl font-mono-tech font-bold text-xs">
+                ▶ PLAY FORWARD ORIGINAL
+              </button>
+            ` : ''}
+            <button id="stopAudioBtn" type="button" class="hw-btn py-2.5 px-3 rounded-xl font-mono-tech text-xs text-zinc-400">
+              ■ STOP
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            ${cards}
+          </div>
+
+          ${r4.answered ? `
+            <div class="oled-screen p-3.5 rounded-xl mb-4">
+              <div class="relative z-10 font-mono-tech text-xs font-bold ${r4.score === 25 ? 'text-emerald-300' : 'text-rose-400'}">
+                ${r4.score === 25 ? '[PASS] +25 PTS' : '[MISS] +0 PTS'} // SOURCE: ${track.title.toUpperCase()} (${track.genre})
+              </div>
+            </div>
+            <button id="finishBtn" type="button" class="hw-btn hw-btn-primary w-full py-3 rounded-xl font-mono-tech font-bold text-xs uppercase tracking-wider">
+              PRINT MASTER SCORECARD &rarr;
+            </button>
+          ` : ''}
+        `;
+
+        document.getElementById('playRevBtn').addEventListener('click', () => playRound4Clip(true));
+        document.getElementById('stopAudioBtn').addEventListener('click', stopAudio);
+
+        if (r4.answered) {
+          document.getElementById('playFwdBtn').addEventListener('click', () => playRound4Clip(false));
+          document.getElementById('finishBtn').addEventListener('click', () => {
+            stopAudio();
+            state.currentRound = 4;
+            render();
+            if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
+          });
+        } else {
+          panel.querySelectorAll('.r4-card').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              r4.choiceId = btn.getAttribute('data-track');
+              r4.answered = true;
+              r4.score = r4.choiceId === r4.trackId ? 25 : 0;
+              persistDailyIfNeeded();
+              render();
+            });
+          });
+        }
+      }
+
+      function getTier(total) {
+        if (total >= 85) return { title: 'MASTERING WIZARD', badge: 'TOP 3% GOLDEN EARS' };
+        if (total >= 65) return { title: 'STUDIO ENGINEER', badge: 'SHARP MIX INSTINCTS' };
+        if (total >= 40) return { title: 'BEDROOM PRODUCER', badge: 'GETTING DIALED IN' };
+        return { title: 'AUX CORD ROOKIE', badge: 'KEEP TRAINING' };
+      }
+
+      function getEmojiGrid(ch) {
+        const icon = (s) => (s >= 20 ? '🟩' : s >= 10 ? '🟨' : '🟥');
+        return `${icon(ch.r1.score)}${icon(ch.r2.score)}${icon(ch.r3.score)}${icon(ch.r4.score)}`;
+      }
+
+      function renderSummary(panel) {
+        const ch = state.challenge;
+        const total = ch.r1.score + ch.r2.score + ch.r3.score + ch.r4.score;
+        const tier = getTier(total);
+        const grid = getEmojiGrid(ch);
+        const isDaily = state.mode === 'daily';
+
+        panel.innerHTML = `
+          <div class="oled-screen rounded-xl p-5 text-center mb-5">
+            <div class="relative z-10">
+              <span class="text-[10px] font-mono-tech uppercase px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${tier.badge}</span>
+              <h2 class="text-4xl font-mono-tech font-extrabold text-white mt-3">${total}<span class="text-zinc-500 text-xl">/100</span></h2>
+              <p class="text-xs font-mono-tech tracking-widest text-amber-400 mt-1">${tier.title}</p>
+              <div class="text-2xl tracking-widest mt-3">${grid}</div>
+              ${isDaily ? `
+                <div class="mt-4 pt-3 border-t border-emerald-950/80 text-[11px] font-mono-tech text-zinc-400">
+                  DAILY #${String(state.dayIndex).padStart(3, '0')} LOCKED &bull; NEXT CHALLENGE IN <span id="summaryCountdown" class="text-amber-400 font-bold">${formatCountdown(getMsUntilMidnight())}</span>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+            <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-center">
+              <div class="text-[10px] font-mono-tech text-zinc-500">DYNAMICS</div>
+              <div class="text-base font-mono-tech font-bold text-white mt-0.5">${ch.r1.score}/25</div>
+            </div>
+            <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-center">
+              <div class="text-[10px] font-mono-tech text-zinc-500">PARAM EQ</div>
+              <div class="text-base font-mono-tech font-bold text-white mt-0.5">${ch.r2.score}/25</div>
+            </div>
+            <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-center">
+              <div class="text-[10px] font-mono-tech text-zinc-500">BPM &amp; KEY</div>
+              <div class="text-base font-mono-tech font-bold text-white mt-0.5">${ch.r3.score}/25</div>
+            </div>
+            <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-center">
+              <div class="text-[10px] font-mono-tech text-zinc-500">REVERSE</div>
+              <div class="text-base font-mono-tech font-bold text-white mt-0.5">${ch.r4.score}/25</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <button id="copyScoreBtn" type="button" class="hw-btn hw-btn-primary py-3 px-4 rounded-xl font-mono-tech font-bold text-xs uppercase">
+              COPY RESULT &amp; SHARE LINK
+            </button>
+            <button id="downloadStoryBtn" type="button" class="hw-btn hw-btn-amber py-3 px-4 rounded-xl font-mono-tech font-bold text-xs uppercase">
+              EXPORT 9:16 IG STORY PNG
+            </button>
+          </div>
+          <button id="switchPracticeBtn" type="button" class="hw-btn w-full py-2.5 rounded-xl font-mono-tech text-xs text-zinc-300">
+            ${isDaily ? 'PLAY UNLIMITED PRACTICE MODE →' : '↻ GENERATE NEW PRACTICE SEED'}
+          </button>
+        `;
+
+        document.getElementById('copyScoreBtn').addEventListener('click', () => {
+          const shareUrl = isDaily
+            ? window.location.href.split('?')[0]
+            : `${window.location.href.split('?')[0]}?seed=${state.practiceSeed}`;
+          const label = isDaily ? `EarCheck Daily #${state.dayIndex}` : `EarCheck Seed #${state.practiceSeed}`;
+          const text = `${label}\n${grid} (${total}/100 — ${tier.title})\nPlay: ${shareUrl}`;
+          copyText(text, 'Scorecard & link copied!');
+        });
+
+        document.getElementById('downloadStoryBtn').addEventListener('click', () => downloadStoryCard(total, tier, grid, isDaily));
+        document.getElementById('switchPracticeBtn').addEventListener('click', () => {
+          if (isDaily) {
+            state.mode = 'practice';
+            state.practiceSeed = Math.floor(Math.random() * 90000) + 10000;
+            initChallengeForMode();
+            render();
+          } else {
+            startNewPracticeSeed();
+          }
+        });
+      }
+
+      function copyText(text, toastMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(toastMsg)).catch(() => fallbackCopy(text, toastMsg));
+        } else {
+          fallbackCopy(text, toastMsg);
+        }
+      }
+
+      function fallbackCopy(text, toastMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(toastMsg);
+        } catch (e) {
+          showToast('Copy failed — select manually.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function downloadStoryCard(total, tier, grid, isDaily) {
+        const c = document.createElement('canvas');
+        c.width = 1080;
+        c.height = 1920;
+        const ctx = c.getContext('2d');
+
+        const bg = ctx.createLinearGradient(0, 0, 0, 1920);
+        bg.addColorStop(0, '#09090b');
+        bg.addColorStop(0.5, '#131317');
+        bg.addColorStop(1, '#050807');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1080, 1920);
+
+        ctx.strokeStyle = '#272730';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(70, 120, 940, 1680);
+
+        ctx.fillStyle = '#34d399';
+        ctx.font = 'bold 48px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(isDaily ? `EARCHECK DAILY #${String(state.dayIndex).padStart(3, '0')}` : `EARCHECK SEED #${state.practiceSeed}`, 540, 360);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 185px Inter, sans-serif';
+        ctx.fillText(`${total}/100`, 540, 620);
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 54px JetBrains Mono, monospace';
+        ctx.fillText(tier.title, 540, 740);
+
+        ctx.font = '110px sans-serif';
+        ctx.fillText(grid, 540, 960);
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '38px JetBrains Mono, monospace';
+        ctx.fillText('24H STUDIO EAR DUEL', 540, 1520);
+
+        const link = document.createElement('a');
+        link.download = `earcheck-${isDaily ? 'daily-' + state.dayIndex : 'seed-' + state.practiceSeed}.png`;
+        link.href = c.toDataURL('image/png');
+        link.click();
+        showToast('9:16 IG Story card exported!');
+      }
+
+      function startNewPracticeSeed() {
+        stopAudio();
+        state.practiceSeed = Math.floor(Math.random() * 90000) + 10000;
+        initChallengeForMode();
+        render();
+        showToast(`Loaded Practice Seed #${state.practiceSeed}`);
+      }
+
+      // ==========================================
+      // 8. STATS MODAL & 24H CLOCK TICKER
+      // ==========================================
+      function openStatsModal() {
+        const s = state.stats;
+        const avg = s.played > 0 ? Math.round(s.totalPointsSum / s.played) : 0;
+        document.getElementById('statsBody').innerHTML = `
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="oled-screen p-3 rounded-xl">
+              <div class="relative z-10 text-xl font-mono-tech font-bold text-white">${s.played}</div>
+              <div class="relative z-10 text-[10px] font-mono-tech text-zinc-400 mt-0.5">PLAYED</div>
+            </div>
+            <div class="oled-screen p-3 rounded-xl">
+              <div class="relative z-10 text-xl font-mono-tech font-bold text-emerald-400">${s.streak}</div>
+              <div class="relative z-10 text-[10px] font-mono-tech text-zinc-400 mt-0.5">STREAK</div>
+            </div>
+            <div class="oled-screen p-3 rounded-xl">
+              <div class="relative z-10 text-xl font-mono-tech font-bold text-amber-400">${avg}</div>
+              <div class="relative z-10 text-[10px] font-mono-tech text-zinc-400 mt-0.5">AVG SCORE</div>
+            </div>
+          </div>
+          <p class="text-xs font-mono-tech text-zinc-400 text-center">Daily challenges reset automatically every 24 hours at local midnight.</p>
+        `;
+        const modal = document.getElementById('statsModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      setInterval(() => {
+        const newDay = getLocalDayIndex();
+        if (newDay !== state.dayIndex) {
+          state.dayIndex = newDay;
+          if (state.mode === 'daily') {
+            stopAudio();
+            initChallengeForMode();
+            render();
+            showToast(`New 24h Daily #${state.dayIndex} is live!`);
+          }
+        }
+        const countdown = formatCountdown(getMsUntilMidnight());
+        const topEl = document.getElementById('countdownReadout');
+        if (topEl) topEl.textContent = `NEXT RESET ${countdown}`;
+        const sumEl = document.getElementById('summaryCountdown');
+        if (sumEl) sumEl.textContent = countdown;
+      }, 1000);
+
+      // ==========================================
+      // 9. EVENT LISTENERS
+      // ==========================================
+      [0, 1, 2, 3].forEach((idx) => {
+        document.getElementById(`stepBtn${idx}`).addEventListener('click', () => {
+          stopAudio();
+          state.currentRound = idx;
+          render();
+        });
+      });
+
+      document.getElementById('dailyModeBtn').addEventListener('click', () => {
+        if (state.mode === 'daily') return;
+        stopAudio();
+        state.mode = 'daily';
+        initChallengeForMode();
+        render();
+      });
+
+      document.getElementById('practiceModeBtn').addEventListener('click', () => {
+        if (state.mode === 'practice') return;
+        stopAudio();
+        state.mode = 'practice';
+        initChallengeForMode();
+        render();
+      });
+
+      document.getElementById('newSeedBtn').addEventListener('click', startNewPracticeSeed);
+
+      document.getElementById('copySeedLinkBtn').addEventListener('click', () => {
+        const shareUrl = `${window.location.href.split('?')[0]}?seed=${state.practiceSeed}`;
+        copyText(shareUrl, 'Challenge seed URL copied!');
+      });
+
+      document.getElementById('customAudioInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          ensureAudioContext();
+          const arr = await file.arrayBuffer();
+          const decoded = await audioCtx.decodeAudioData(arr);
+          // Slice up to 12 seconds for snappy looping
+          const maxFrames = Math.min(decoded.length, decoded.sampleRate * 12);
+          const trimmed = audioCtx.createBuffer(decoded.numberOfChannels, maxFrames, decoded.sampleRate);
+          for (let c = 0; c < decoded.numberOfChannels; c++) {
+            trimmed.copyToChannel(decoded.getChannelData(c).subarray(0, maxFrames), c);
+          }
+          state.customBuffer = trimmed;
+          state.customTrackName = file.name;
+          document.getElementById('customTrackBadge').textContent = `Source: ${file.name.slice(0, 24)}`;
+          showToast('Custom track loaded into CH 01–03!');
+        } catch (err) {
+          showToast('Could not decode audio file.');
+        }
+      });
+
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        state.muted = !state.muted;
+        if (masterGain) masterGain.gain.value = state.muted ? 0 : 0.85;
+        document.getElementById('muteLed').className = state.muted ? 'led-pip on-red' : 'led-pip on-mint';
+        document.getElementById('muteText').textContent = state.muted ? 'MUTE' : 'OUT';
+      });
+
+      document.getElementById('statsBtn').addEventListener('click', openStatsModal);
+      document.getElementById('closeStatsBtn').addEventListener('click', () => {
+        const modal = document.getElementById('statsModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && state.currentRound === 2 && !state.challenge.r3.answered) {
+          e.preventDefault();
+          triggerTapTempo();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (state.currentRound === 1) drawEQCurve();
+      });
+
+      render();
+      requestAnimationFrame(drawSpectrumAndVU);
+    })();
+  </script>
+</body>
+</html>
