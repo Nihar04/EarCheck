@@ -1,9 +1,9 @@
-# 🎛️ EARCHECK
+# 🎧 EARCHECK
 
-[https://img.shields.io/badge/License-MIT-34d399?style=for-the-badge]
-[https://img.shields.io/badge/DSP-Web%20Audio%20API-f59e0b?style=for-the-badge]
-[https://img.shields.io/badge/Backend-Zero%20Server%20Cost-18181b?style=for-the-badge]
-[https://img.shields.io/badge/Mode-24h%20Global%20Reset-a855f7?style=for-the-badge]
+![License](https://img.shields.io/badge/License-MIT-34d399?style=for-the-badge)
+![DSP](https://img.shields.io/badge/DSP-Web%20Audio%20API-f59e0b?style=for-the-badge)
+![Backend](https://img.shields.io/badge/Backend-Zero%20Server%20Cost-18181b?style=for-the-badge)
+![Mode](https://img.shields.io/badge/Mode-24h%20Global%20Reset-a855f7?style=for-the-badge)
 
 **Wordle meets a mastering console.** A 4-round daily audio engineering duel built 100% in the browser using real-time Web Audio API DSP—zero external audio files, zero API keys, and a global 24-hour reset.
 
